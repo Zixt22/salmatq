@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SALMATQ — Paper Trading</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><div class="logo-icon">S</div>SALMATQ</div>
+  <nav class="nav-links">
+    <button class="nav-link active" onclick="showPage('trade',this)">Trade</button>
+    <button class="nav-link" onclick="showPage('markets',this)">Markets</button>
+    <button class="nav-link" onclick="showPage('portfolio',this)">Portfolio</button>
+    <button class="nav-link" onclick="showPage('history',this)">History</button>
+    <button class="nav-link" onclick="showPage('leaderboard',this)">Ranking</button>
+    <button class="nav-link" onclick="showPage('earn',this)">Earn</button>
+  </nav>
+  <div class="topbar-right">
+    <div class="balance-chip">
+      <span style="font-size:10px;color:var(--text3)">BALANCE</span>
+      <span id="balanceDisplay" style="font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:var(--accent)">$10,000.00</span>
+    </div>
+    <div class="badge-live">LIVE</div>
+    <button class="btn-connect" onclick="resetAccount()">Reset Account</button>
+  </div>
+</div>
+
+<div class="ticker-bar"><div class="ticker-inner" id="tickerInner"></div></div>
+
+<!-- TRADE -->
+<div id="page-trade" class="page active">
+  <div class="main">
+    <aside class="sidebar scrollbar-thin">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Hot Pairs</div>
+        <div id="pairList"></div>
+      </div>
+    </aside>
+    <div class="center">
+      <div class="chart-header">
+        <div class="chart-pair">
+          <div class="big-coin-icon" id="activeCoinIcon">₿</div>
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+              <span style="font-size:15px;font-weight:600;" id="activePairName">BTC / USDT</span>
+              <span class="big-price" id="activeBigPrice">$—</span>
+              <span class="big-chg up" id="activeBigChg">—</span>
+            </div>
+            <div class="stats-row">
+              <div class="stat-item"><span class="stat-label">24H HIGH</span><span class="stat-val" id="stat-high">—</span></div>
+              <div class="stat-item"><span class="stat-label">24H LOW</span><span class="stat-val" id="stat-low">—</span></div>
+              <div class="stat-item"><span class="stat-label">24H VOL</span><span class="stat-val">$2.4B</span></div>
+              <div class="stat-item"><span class="stat-label">MKT CAP</span><span class="stat-val">$1.32T</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="timeframe-btns">
+          <button class="tf-btn">1m</button><button class="tf-btn">5m</button>
+          <button class="tf-btn">15m</button><button class="tf-btn active">1h</button>
+          <button class="tf-btn">4h</button><button class="tf-btn">1D</button><button class="tf-btn">1W</button>
+        </div>
+      </div>
+      <div class="chart-area"><canvas id="priceChart"></canvas></div>
+      <div class="portfolio-strip">
+        <div><div class="port-label">Total Value</div><div class="port-val up" id="portTotal">$10,000.00</div></div>
+        <div style="width:1px;height:32px;background:var(--border);"></div>
+        <div><div class="port-label">P&L</div><div id="portPnl" style="font-family:'Space Mono',monospace;font-size:13px;color:var(--text2)">$0.00 total P&L</div></div>
+        <div style="margin-left:auto;font-size:11px;color:var(--text3);font-family:'Space Mono',monospace;">Paper Trading — Prices are REAL 🟢</div>
+      </div>
+    </div>
+    <div class="right-panel">
+      <div class="panel-tabs">
+        <div class="panel-tab active" id="tab-order" onclick="switchPanel('order')">Order</div>
+        <div class="panel-tab" id="tab-book" onclick="switchPanel('book')">Book</div>
+        <div class="panel-tab" id="tab-ai" onclick="switchPanel('ai')">AI Chat</div>
+      </div>
+      <div class="order-form" id="panel-order">
+        <div class="buy-sell-tabs">
+          <button class="bs-tab buy active" id="buyTab" onclick="switchOrder('buy')">Buy</button>
+          <button class="bs-tab sell" id="sellTab" onclick="switchOrder('sell')">Sell</button>
+        </div>
+        <div class="form-row">
+          <div class="form-label">Price <span id="orderPrice">—</span></div>
+          <div class="input-with-unit"><input class="form-input" type="text" id="priceInput" placeholder="—"><span class="input-unit">USDT</span></div>
+        </div>
+        <div class="form-row">
+          <div class="form-label">Amount <span id="balanceHint">Balance: $10,000</span></div>
+          <div class="input-with-unit"><input class="form-input" type="number" placeholder="0.0000" id="amountInput" oninput="calcTotal()"><span class="input-unit" id="amountUnit">BTC</span></div>
+        </div>
+        <div class="pct-btns">
+          <button class="pct-btn" onclick="setPct(25)">25%</button>
+          <button class="pct-btn" onclick="setPct(50)">50%</button>
+          <button class="pct-btn" onclick="setPct(75)">75%</button>
+          <button class="pct-btn" onclick="setPct(100)">100%</button>
+        </div>
+        <div class="form-row">
+          <div class="form-label">Total</div>
+          <div class="input-with-unit"><input class="form-input" type="number" placeholder="0.00" id="totalInput" oninput="calcAmount()"><span class="input-unit">USDT</span></div>
+        </div>
+        <button class="btn-buy" id="actionBtn" onclick="placeOrder()">Buy BTC</button>
+        <div id="orderMsg" style="margin-top:8px;font-size:11px;text-align:center;font-family:'Space Mono',monospace;min-height:16px;"></div>
+      </div>
+      <div class="orderbook scrollbar-thin" id="panel-book" style="display:none;flex-direction:column;">
+        <div class="ob-header"><span>Price(USDT)</span><span style="text-align:right">Amount</span><span style="text-align:right">Total</span></div>
+        <div id="askRows"></div>
+        <div class="ob-spread"><span id="spreadVal">Spread: 0.02%</span><span class="ob-mid" id="midPrice">—</span></div>
+        <div id="bidRows"></div>
+      </div>
+      <div class="ai-chat" id="panel-ai" style="display:none;flex-direction:column;">
+        <div class="ai-chat-header"><div class="ai-dot"></div><span>SALMATQ AI — Crypto Analyst</span></div>
+        <div class="ai-messages scrollbar-thin" id="aiMessages">
+          <div class="ai-msg bot">
+            <div class="ai-avatar">S</div>
+            <div class="ai-bubble">Hola 👋 Soy el asistente de SALMATQ con precios reales del mercado. ¿Qué quieres analizar?</div>
+          </div>
+          <div class="ai-suggestions">
+            <button class="ai-suggest-btn" onclick="sendSuggestion(this)">¿Qué está pasando con BTC hoy?</button>
+            <button class="ai-suggest-btn" onclick="sendSuggestion(this)">Analiza mi portfolio</button>
+            <button class="ai-suggest-btn" onclick="sendSuggestion(this)">Top oportunidades ahora</button>
+          </div>
+        </div>
+        <div class="ai-input-row">
+          <input class="ai-input" id="aiInput" type="text" placeholder="Pregunta sobre el mercado..." onkeydown="if(event.key==='Enter') sendAiMsg()">
+          <button class="ai-send-btn" onclick="sendAiMsg()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MARKETS -->
+<div id="page-markets" class="page" style="display:none;">
+  <div class="markets-page">
+    <div class="markets-header">
+      <h2 class="page-title">Markets</h2>
+      <div class="markets-search-wrap"><input class="markets-search" id="marketSearch" type="text" placeholder="Search coin..." oninput="filterMarkets()"></div>
+      <div class="market-filter-btns">
+        <button class="mf-btn active" onclick="filterCat('all',this)">All</button>
+        <button class="mf-btn" onclick="filterCat('top',this)">Top Gainers</button>
+        <button class="mf-btn" onclick="filterCat('loss',this)">Top Losers</button>
+      </div>
+    </div>
+    <div class="markets-table-wrap">
+      <table class="markets-table">
+        <thead><tr><th>#</th><th>Name</th><th>Price</th><th>24h %</th><th>Market Cap</th><th>Volume 24h</th><th>7D</th><th>Action</th></tr></thead>
+        <tbody id="marketsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PORTFOLIO -->
+<div id="page-portfolio" class="page" style="display:none;">
+  <div class="portfolio-page">
+    <h2 class="page-title">Portfolio</h2>
+    <div class="port-top-cards">
+      <div class="port-card"><div class="port-card-label">Total Value</div><div class="port-card-val" id="port-total-val">$10,000.00</div><div id="port-pnl" class="port-card-sub">$0.00 (0.00%)</div></div>
+      <div class="port-card"><div class="port-card-label">Cash Balance</div><div class="port-card-val" id="port-cash">$10,000.00</div><div class="port-card-sub">Available to trade</div></div>
+      <div class="port-card"><div class="port-card-label">Best Performer</div><div class="port-card-val up" id="port-best">—</div><div class="port-card-sub">24h change</div></div>
+      <div class="port-card"><div class="port-card-label">Total Trades</div><div class="port-card-val" id="port-trades">0</div><div class="port-card-sub">Paper trades</div></div>
+    </div>
+    <div class="port-bottom">
+      <div class="port-chart-wrap"><div class="section-label">Allocation</div><canvas id="donutChart" width="260" height="260"></canvas><div class="donut-legend" id="donutLegend"></div></div>
+      <div class="port-holdings"><div class="section-label">Holdings</div><div id="holdingsList"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div id="page-history" class="page" style="display:none;">
+  <div class="markets-page">
+    <div class="markets-header">
+      <h2 class="page-title">Trade History</h2>
+      <button class="mf-btn" onclick="if(confirm('Clear all history?')){state.trades=[];saveState();buildHistory();}">Clear History</button>
+    </div>
+    <div class="markets-table-wrap">
+      <table class="markets-table">
+        <thead><tr><th>Side</th><th>Pair</th><th>Amount</th><th>Price</th><th>Total</th><th>Date</th></tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="page-leaderboard" class="page" style="display:none;">
+  <div class="markets-page">
+    <div class="markets-header">
+      <h2 class="page-title">🏆 Ranking</h2>
+      <div style="font-size:13px;color:var(--text3)">Starting balance: $10,000 USDT each</div>
+    </div>
+    <div class="markets-table-wrap">
+      <table class="markets-table">
+        <thead><tr><th>Rank</th><th>Trader</th><th>P&L</th><th>Return</th><th>Portfolio</th></tr></thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- EARN -->
+<div id="page-earn" class="page" style="display:none;">
+  <div class="earn-page">
+    <h2 class="page-title">Earn</h2>
+    <div class="earn-banner">
+      <div><div style="font-size:22px;font-weight:700;margin-bottom:6px;">Stake & Earn passive income</div><div style="font-size:13px;color:var(--text2);">Lock your crypto and earn up to 18.5% APY.</div></div>
+      <div class="earn-banner-stat"><div style="font-size:11px;color:var(--text3);margin-bottom:2px;">TOTAL VALUE LOCKED</div><div style="font-size:24px;font-weight:700;color:var(--accent);font-family:'Space Mono',monospace;">$4.82B</div></div>
+    </div>
+    <div class="earn-grid" id="earnGrid"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="app.js"></script>
+<script>
+function calcTotal() {
+  const amount = parseFloat(document.getElementById('amountInput').value)||0;
+  const price = pairs[activePair]?.price||0;
+  document.getElementById('totalInput').value = amount ? (amount*price).toFixed(2) : '';
+}
+function calcAmount() {
+  const total = parseFloat(document.getElementById('totalInput').value)||0;
+  const price = pairs[activePair]?.price||1;
+  document.getElementById('amountInput').value = total ? (total/price).toFixed(6) : '';
+}
+</script>
+</body>
+</html>
